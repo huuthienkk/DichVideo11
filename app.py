@@ -213,15 +213,59 @@ tab_upload, tab_settings, tab_run = st.tabs([
 
 # ── TAB 1: Upload ─────────────────────────────────────────────
 with tab_upload:
-    st.markdown("### Tải video lên")
-    uploaded_file = st.file_uploader(
-        "Chọn video (.mp4, .mkv, .avi, .mov)",
-        type=["mp4", "mkv", "avi", "mov"],
-        key="video_upload"
+    st.markdown("### 🎬 Chọn Chế Độ Dịch Video")
+    app_mode = st.radio(
+        "Chế độ dịch:",
+        options=["Dịch một video", "Dịch hàng loạt video trong thư mục"],
+        index=0,
+        key="app_mode_sel"
     )
-    if uploaded_file:
-        st.video(uploaded_file)
-        st.caption(f"📁 **{uploaded_file.name}** — {uploaded_file.size/1024/1024:.1f} MB")
+    
+    if app_mode == "Dịch một video":
+        st.markdown("---")
+        st.markdown("#### Tải video lên")
+        uploaded_file = st.file_uploader(
+            "Chọn video (.mp4, .mkv, .avi, .mov)",
+            type=["mp4", "mkv", "avi", "mov"],
+            key="video_upload"
+        )
+        if uploaded_file:
+            st.video(uploaded_file)
+            st.caption(f"📁 **{uploaded_file.name}** — {uploaded_file.size/1024/1024:.1f} MB")
+    else:
+        st.markdown("---")
+        st.markdown("#### Cấu hình thư mục dịch hàng loạt")
+        input_folder = st.text_input(
+            "Đường dẫn thư mục chứa video gốc (Input Folder):",
+            placeholder="Ví dụ: D:\\Videos\\TiengAnh",
+            key="input_folder_path"
+        )
+        output_folder = st.text_input(
+            "Đường dẫn thư mục lưu kết quả (Output Folder):",
+            placeholder="Ví dụ: D:\\Videos\\DaDich",
+            key="output_folder_path"
+        )
+        skip_existing = st.checkbox("Bỏ qua các video đã dịch trước đó (đã có sẵn trong thư mục đầu ra)", value=True, key="batch_skip_existing")
+        
+        video_extensions = (".mp4", ".mkv", ".avi", ".mov")
+        
+        if input_folder:
+            if os.path.exists(input_folder) and os.path.isdir(input_folder):
+                detected_videos = [
+                    f for f in os.listdir(input_folder)
+                    if f.lower().endswith(video_extensions)
+                ]
+                if detected_videos:
+                    st.success(f"✅ Phát hiện **{len(detected_videos)}** video hợp lệ trong thư mục:")
+                    for idx, vid in enumerate(detected_videos, 1):
+                        vid_path = os.path.join(input_folder, vid)
+                        size_mb = os.path.getsize(vid_path) / 1024 / 1024
+                        st.markdown(f"  {idx}. 📄 `{vid}` (~{size_mb:.1f} MB)")
+                else:
+                    st.warning("⚠️ Không tìm thấy video hợp lệ (.mp4, .mkv, .avi, .mov) trong thư mục này.")
+            else:
+                st.error("❌ Đường dẫn thư mục gốc không tồn tại hoặc không phải là thư mục.")
+
 
 # ── TAB 2: Settings ───────────────────────────────────────────
 with tab_settings:
@@ -370,13 +414,42 @@ with tab_run:
         length_scale = round(1.0 / piper_speed, 2) if piper_speed > 0 else 1.0
         tts_config_extra = {"length_scale": length_scale}
 
+    # Resolve parameters for displaying summary
+    app_mode = st.session_state.get("app_mode_sel", "Dịch một video")
+    uploaded_file = st.session_state.get("video_upload", None)
+    input_folder = st.session_state.get("input_folder_path", "")
+    output_folder = st.session_state.get("output_folder_path", "")
+    
+    video_extensions = (".mp4", ".mkv", ".avi", ".mov")
+    detected_videos = []
+    if app_mode == "Dịch hàng loạt video trong thư mục" and input_folder and os.path.isdir(input_folder):
+        detected_videos = [
+            f for f in os.listdir(input_folder)
+            if f.lower().endswith(video_extensions)
+        ]
+
     col_cfg1, col_cfg2 = st.columns(2)
     with col_cfg1:
-        st.markdown("**Video đã chọn:**")
-        if uploaded_file:
-            st.success(f"✅ {uploaded_file.name}")
+        if app_mode == "Dịch một video":
+            st.markdown("**Video đã chọn:**")
+            if uploaded_file:
+                st.success(f"✅ {uploaded_file.name}")
+            else:
+                st.warning("⚠️ Chưa chọn video (vào tab Video)")
         else:
-            st.warning("⚠️ Chưa chọn video (vào tab Video)")
+            st.markdown("**Cấu hình dịch hàng loạt:**")
+            if input_folder and os.path.exists(input_folder) and os.path.isdir(input_folder):
+                if detected_videos:
+                    st.success(f"✅ Thư mục nguồn: `{input_folder}` ({len(detected_videos)} video)")
+                else:
+                    st.warning(f"⚠️ Thư mục nguồn: `{input_folder}` (0 video hợp lệ)")
+            else:
+                st.error("❌ Thư mục nguồn không hợp lệ hoặc trống!")
+            
+            if output_folder:
+                st.info(f"📁 Thư mục lưu kết quả: `{output_folder}`")
+            else:
+                st.error("❌ Chưa chỉ định thư mục lưu kết quả!")
 
         st.markdown("**Mô hình Whisper:**")
         st.code("Whisper Small (Local)")
@@ -406,13 +479,25 @@ with tab_run:
     if translate_btn:
         _can_proceed = True
 
-        if not uploaded_file:
-            st.error("❌ Chưa chọn video! Vào tab **Video** để tải lên trước.")
-            _can_proceed = False
-        elif chosen_tts_plugin == "piper" and not os.path.exists(chosen_tts_path):
+        if app_mode == "Dịch một video":
+            if not uploaded_file:
+                st.error("❌ Chưa chọn video! Vào tab **Video** để tải lên trước.")
+                _can_proceed = False
+        else:
+            if not input_folder or not os.path.exists(input_folder) or not os.path.isdir(input_folder):
+                st.error("❌ Thư mục nguồn không hợp lệ hoặc không tồn tại! Vui lòng cấu hình ở tab **Video**.")
+                _can_proceed = False
+            elif not detected_videos:
+                st.error("❌ Không tìm thấy video hợp lệ nào trong thư mục nguồn!")
+                _can_proceed = False
+            elif not output_folder:
+                st.error("❌ Chưa chỉ định thư mục lưu kết quả!")
+                _can_proceed = False
+
+        if _can_proceed and chosen_tts_plugin == "piper" and not os.path.exists(chosen_tts_path):
             st.error("❌ Thiếu mô hình TTS Piper! Tải trong tab **⚙️ Cài đặt**.")
             _can_proceed = False
-        elif chosen_tts_plugin == "edge_tts":
+        elif _can_proceed and chosen_tts_plugin == "edge_tts":
             try:
                 import edge_tts as _et_check  # noqa: F401
             except ImportError:
@@ -420,144 +505,296 @@ with tab_run:
                 _can_proceed = False
 
         if _can_proceed:
-            temp_dir = tempfile.mkdtemp()
-            ext = os.path.splitext(uploaded_file.name)[1]
-            input_video_path = os.path.join(temp_dir, "input_video" + ext)
-            with open(input_video_path, "wb") as f:
-                f.write(uploaded_file.read())
+            import shutil  # Import explicitly for copying results
+            
+            if app_mode == "Dịch một video":
+                st.session_state["_result_mode"] = "single"
+                temp_dir = tempfile.mkdtemp()
+                ext = os.path.splitext(uploaded_file.name)[1]
+                input_video_path = os.path.join(temp_dir, "input_video" + ext)
+                with open(input_video_path, "wb") as f:
+                    f.write(uploaded_file.read())
 
-            output_dir = os.path.join(temp_dir, "output")
-            os.makedirs(output_dir, exist_ok=True)
+                output_dir = os.path.join(temp_dir, "output")
+                os.makedirs(output_dir, exist_ok=True)
 
-            # Build llama config
-            llama_config = {
-                "n_gpu_layers": n_gpu_layers,
-                "n_ctx": n_ctx,
-            }
+                # Build llama config
+                llama_config = {
+                    "n_gpu_layers": n_gpu_layers,
+                    "n_ctx": n_ctx,
+                }
 
-            # Build TTS config
-            final_tts_config = dict(tts_config_extra)
+                # Build TTS config
+                final_tts_config = dict(tts_config_extra)
 
-            # Read settings from session state
-            mode_val = st.session_state.get("timeline_mode", "original_sync")
-            style_val = st.session_state.get("trans_style", "faithful")
-            speed_limit_default_val = st.session_state.get("speed_limit_default", 1.5)
-            speed_limit_max_val = st.session_state.get("speed_limit_max", 2.0)
-            sub_pos_val = st.session_state.get("sub_pos", "None (không hiện)")
-            subtitle_align_val = {
-                "None (không hiện)": 0,
-                "Bottom Center (dưới giữa)": 2,
-                "Top Center (trên giữa)": 6,
-                "Middle Center (giữa màn hình)": 10,
-            }.get(sub_pos_val, 0)
+                # Read settings from session state
+                mode_val = st.session_state.get("timeline_mode", "original_sync")
+                style_val = st.session_state.get("trans_style", "faithful")
+                speed_limit_default_val = st.session_state.get("speed_limit_default", 1.5)
+                speed_limit_max_val = st.session_state.get("speed_limit_max", 2.0)
+                sub_pos_val = st.session_state.get("sub_pos", "None (không hiện)")
+                subtitle_align_val = {
+                    "None (không hiện)": 0,
+                    "Bottom Center (dưới giữa)": 2,
+                    "Top Center (trên giữa)": 6,
+                    "Middle Center (giữa màn hình)": 10,
+                }.get(sub_pos_val, 0)
 
-            config = JobConfig(
-                video_path=input_video_path,
-                output_dir=output_dir,
-                timeline_mode=TimelineMode(mode_val),
-                translation_style=TranslationStyle(style_val),
-                asr_plugin="faster_whisper",
-                translator_plugin="llama_cpp",
-                tts_plugin=chosen_tts_plugin,
-                separator_plugin="demucs",
-                source_language=None,       # auto-detect
-                target_language="vi",       # always Vietnamese
-                speed_limit_default=speed_limit_default_val,
-                speed_limit_max=speed_limit_max_val,
-                model_paths={
-                    "asr":        chosen_whisper_path,
-                    "translator": chosen_translator_path,
-                    "tts":        chosen_tts_path,
-                },
-                subtitle_align=subtitle_align_val,
-            )
+                config = JobConfig(
+                    video_path=input_video_path,
+                    output_dir=output_dir,
+                    timeline_mode=TimelineMode(mode_val),
+                    translation_style=TranslationStyle(style_val),
+                    asr_plugin="faster_whisper",
+                    translator_plugin="llama_cpp",
+                    tts_plugin=chosen_tts_plugin,
+                    separator_plugin="demucs",
+                    source_language=None,       # auto-detect
+                    target_language="vi",       # always Vietnamese
+                    speed_limit_default=speed_limit_default_val,
+                    speed_limit_max=speed_limit_max_val,
+                    model_paths={
+                        "asr":        chosen_whisper_path,
+                        "translator": chosen_translator_path,
+                        "tts":        chosen_tts_path,
+                    },
+                    subtitle_align=subtitle_align_val,
+                )
 
-            cache_manager = CacheManager(os.path.join(output_dir, ".cache"))
-            model_manager = ModelManager()
-            runner = PipelineRunner(
-                config=config,
-                cache_manager=cache_manager,
-                model_manager=model_manager,
-            )
+                cache_manager = CacheManager(os.path.join(output_dir, ".cache"))
+                model_manager = ModelManager()
+                runner = PipelineRunner(
+                    config=config,
+                    cache_manager=cache_manager,
+                    model_manager=model_manager,
+                )
 
-            # Inject llama_config + tts_config into runner
-            runner._llama_config = llama_config
-            runner._tts_config = final_tts_config
+                # Inject llama_config + tts_config into runner
+                runner._llama_config = llama_config
+                runner._tts_config = final_tts_config
 
-            st.markdown("### 📊 Tiến trình xử lý")
-            progress_bar = st.progress(0.0)
-            status_text = st.empty()
+                st.markdown("### 📊 Tiến trình xử lý")
+                progress_bar = st.progress(0.0)
+                status_text = st.empty()
 
-            stage_labels = {
-                "audio_extraction":  "🔊 Trích xuất âm thanh",
-                "voice_separation":  "🎵 Tách giọng & nhạc nền (Demucs)",
-                "asr":               "🎙️ Nhận diện giọng nói tự động (Whisper)",
-                "translation":       "🧠 Dịch thuật sang tiếng Việt (LLM)",
-                "tts":               "🔈 Tổng hợp giọng đọc tiếng Việt (TTS)",
-                "timeline_build":    "⏱️ Căn chỉnh mốc thời gian",
-                "audio_mixing":      "🎚️ Trộn âm thanh",
-                "render":            "🎬 Xuất video cuối cùng",
-                "completed":         "✅ Hoàn thành!",
-            }
+                stage_labels = {
+                    "audio_extraction":  "🔊 Trích xuất âm thanh",
+                    "voice_separation":  "🎵 Tách giọng & nhạc nền (Demucs)",
+                    "asr":               "🎙️ Nhận diện giọng nói tự động (Whisper)",
+                    "translation":       "🧠 Dịch thuật sang tiếng Việt (LLM)",
+                    "tts":               "🔈 Tổng hợp giọng đọc tiếng Việt (TTS)",
+                    "timeline_build":    "⏱️ Căn chỉnh mốc thời gian",
+                    "audio_mixing":      "🎚️ Trộn âm thanh",
+                    "render":            "🎬 Xuất video cuối cùng",
+                    "completed":         "✅ Hoàn thành!",
+                }
 
-            def on_progress(stage: str, progress: float) -> None:
-                label = stage_labels.get(stage, stage)
-                progress_bar.progress(min(progress / 100.0, 1.0))
-                status_text.markdown(f"**{label}** — {progress:.0f}%")
+                def on_progress(stage: str, progress: float) -> None:
+                    label = stage_labels.get(stage, stage)
+                    progress_bar.progress(min(progress / 100.0, 1.0))
+                    status_text.markdown(f"**{label}** — {progress:.0f}%")
 
-            t0 = time.perf_counter()
-            try:
-                with st.spinner("Đang xử lý video, vui lòng chờ..."):
-                    output_video_path = runner.run(progress_callback=on_progress)
+                t0 = time.perf_counter()
+                try:
+                    with st.spinner("Đang xử lý video, vui lòng chờ..."):
+                        output_video_path = runner.run(progress_callback=on_progress)
 
-                elapsed = time.perf_counter() - t0
-                st.success(f"🎉 Hoàn thành trong **{elapsed:.1f} giây**!")
+                    elapsed = time.perf_counter() - t0
+                    st.success(f"🎉 Hoàn thành trong **{elapsed:.1f} giây**!")
 
-                # Result
-                st.markdown("### 🎬 Video Đã Dịch")
-                with open(output_video_path, "rb") as f:
-                    output_bytes = f.read()
+                    # Result
+                    st.markdown("### 🎬 Video Đã Dịch")
+                    with open(output_video_path, "rb") as f:
+                        output_bytes = f.read()
 
-                st.video(output_bytes)
+                    st.video(output_bytes)
 
-                dl_col1, dl_col2 = st.columns(2)
-                with dl_col1:
-                    st.download_button(
-                        label="📥 Tải video lồng tiếng (.mp4)",
-                        data=output_bytes,
-                        file_name="dubbed_" + os.path.splitext(uploaded_file.name)[0] + ".mp4",
-                        mime="video/mp4",
-                        use_container_width=True,
-                    )
-                with dl_col2:
-                    srt_path_out = os.path.join(output_dir, "subtitles.srt")
-                    if os.path.exists(srt_path_out):
-                        with open(srt_path_out, "r", encoding="utf-8") as f:
-                            srt_content = f.read()
+                    dl_col1, dl_col2 = st.columns(2)
+                    with dl_col1:
                         st.download_button(
-                            label="📄 Tải phụ đề tiếng Việt (.srt)",
-                            data=srt_content,
-                            file_name="subtitles_vi.srt",
-                            mime="text/plain",
+                            label="📥 Tải video lồng tiếng (.mp4)",
+                            data=output_bytes,
+                            file_name="dubbed_" + os.path.splitext(uploaded_file.name)[0] + ".mp4",
+                            mime="video/mp4",
                             use_container_width=True,
                         )
+                    with dl_col2:
+                        srt_path_out = os.path.join(output_dir, "subtitles.srt")
+                        if os.path.exists(srt_path_out):
+                            with open(srt_path_out, "r", encoding="utf-8") as f:
+                                srt_content = f.read()
+                            st.download_button(
+                                label="📄 Tải phụ đề tiếng Việt (.srt)",
+                                data=srt_content,
+                                file_name="subtitles_vi.srt",
+                                mime="text/plain",
+                                use_container_width=True,
+                            )
 
-                # Save key results to session_state for subtitle editor
-                raw_segs = runner.state.get("stage_data", {}).get("translation", {}).get("translated_segments", [])
-                from common.models import SubtitleSegment
-                segments = [SubtitleSegment(**s) if isinstance(s, dict) else s for s in raw_segs]
+                    # Save key results to session_state for subtitle editor
+                    raw_segs = runner.state.get("stage_data", {}).get("translation", {}).get("translated_segments", [])
+                    from common.models import SubtitleSegment
+                    segments = [SubtitleSegment(**s) if isinstance(s, dict) else s for s in raw_segs]
 
-                st.session_state["_result_video_path"]   = output_video_path
-                st.session_state["_result_output_dir"]   = output_dir
-                st.session_state["_result_segments"]     = segments
-                st.session_state["_result_video_name"]   = os.path.splitext(uploaded_file.name)[0]
-                # Clear any previously burned subtitle video
-                st.session_state.pop("_subtitled_video_path", None)
+                    st.session_state["_result_video_path"]   = output_video_path
+                    st.session_state["_result_output_dir"]   = output_dir
+                    st.session_state["_result_segments"]     = segments
+                    st.session_state["_result_video_name"]   = os.path.splitext(uploaded_file.name)[0]
+                    # Clear any previously burned subtitle video
+                    st.session_state.pop("_subtitled_video_path", None)
 
-            except Exception as e:
-                st.error(f"❌ Lỗi trong quá trình xử lý: {str(e)}")
-                with st.expander("Chi tiết lỗi"):
-                    st.exception(e)
+                except Exception as e:
+                    st.error(f"❌ Lỗi trong quá trình xử lý: {str(e)}")
+                    with st.expander("Chi tiết lỗi"):
+                        st.exception(e)
+            else:
+                st.session_state["_result_mode"] = "batch"
+                os.makedirs(output_folder, exist_ok=True)
+                
+                st.markdown("### 📊 Tiến trình dịch hàng loạt")
+                batch_progress_bar = st.progress(0.0)
+                batch_status_text = st.empty()
+                
+                detail_progress_bar = st.progress(0.0)
+                detail_status_text = st.empty()
+                
+                log_area = st.empty()
+                log_messages = []
+                
+                success_count = 0
+                failed_videos = []
+                
+                total_videos = len(detected_videos)
+                skip_flag = st.session_state.get("batch_skip_existing", True)
+                
+                for idx, vid_name in enumerate(detected_videos):
+                    overall_pct = idx / total_videos
+                    batch_progress_bar.progress(overall_pct)
+                    batch_status_text.markdown(f"**Tổng quan:** Đang xử lý video {idx+1}/{total_videos}: `{vid_name}`")
+                    
+                    base_no_ext = os.path.splitext(vid_name)[0]
+                    dest_video_path = os.path.join(output_folder, f"translated_{base_no_ext}.mp4")
+                    
+                    if skip_flag and os.path.exists(dest_video_path):
+                        log_messages.append(f"⏭️ **[{idx+1}/{total_videos}]** Bỏ qua `{vid_name}` (Đã có sẵn video đầu ra).")
+                        log_area.markdown("\n".join(log_messages))
+                        success_count += 1
+                        continue
+                        
+                    vid_path = os.path.join(input_folder, vid_name)
+                    log_messages.append(f"🔄 **[{idx+1}/{total_videos}]** Bắt đầu dịch `{vid_name}`...")
+                    log_area.markdown("\n".join(log_messages))
+                    
+                    # Create temporary workspace for this video's run
+                    temp_dir = tempfile.mkdtemp()
+                    output_dir = os.path.join(temp_dir, "output")
+                    os.makedirs(output_dir, exist_ok=True)
+                    
+                    # Build llama config
+                    llama_config = {
+                        "n_gpu_layers": n_gpu_layers,
+                        "n_ctx": n_ctx,
+                    }
+                    
+                    # Build TTS config
+                    final_tts_config = dict(tts_config_extra)
+                    
+                    # Read settings
+                    mode_val = st.session_state.get("timeline_mode", "original_sync")
+                    style_val = st.session_state.get("trans_style", "faithful")
+                    speed_limit_default_val = st.session_state.get("speed_limit_default", 1.5)
+                    speed_limit_max_val = st.session_state.get("speed_limit_max", 2.0)
+                    sub_pos_val = st.session_state.get("sub_pos", "None (không hiện)")
+                    subtitle_align_val = {
+                        "None (không hiện)": 0,
+                        "Bottom Center (dưới giữa)": 2,
+                        "Top Center (trên giữa)": 6,
+                        "Middle Center (giữa màn hình)": 10,
+                    }.get(sub_pos_val, 0)
+                    
+                    config = JobConfig(
+                        video_path=vid_path,
+                        output_dir=output_dir,
+                        timeline_mode=TimelineMode(mode_val),
+                        translation_style=TranslationStyle(style_val),
+                        asr_plugin="faster_whisper",
+                        translator_plugin="llama_cpp",
+                        tts_plugin=chosen_tts_plugin,
+                        separator_plugin="demucs",
+                        source_language=None,       # auto-detect
+                        target_language="vi",       # always Vietnamese
+                        speed_limit_default=speed_limit_default_val,
+                        speed_limit_max=speed_limit_max_val,
+                        model_paths={
+                            "asr":        chosen_whisper_path,
+                            "translator": chosen_translator_path,
+                            "tts":        chosen_tts_path,
+                        },
+                        subtitle_align=subtitle_align_val,
+                    )
+                    
+                    # Persistent Cache inside output_folder/.cache
+                    cache_manager = CacheManager(os.path.join(output_folder, ".cache"))
+                    model_manager = ModelManager()
+                    runner = PipelineRunner(
+                        config=config,
+                        cache_manager=cache_manager,
+                        model_manager=model_manager,
+                    )
+                    runner._llama_config = llama_config
+                    runner._tts_config = final_tts_config
+                    
+                    stage_labels = {
+                        "audio_extraction":  "🔊 Trích xuất âm thanh",
+                        "voice_separation":  "🎵 Tách giọng & nhạc nền (Demucs)",
+                        "asr":               "🎙️ Nhận diện giọng nói tự động (Whisper)",
+                        "translation":       "🧠 Dịch thuật sang tiếng Việt (LLM)",
+                        "tts":               "🔈 Tổng hợp giọng đọc tiếng Việt (TTS)",
+                        "timeline_build":    "⏱️ Căn chỉnh mốc thời gian",
+                        "audio_mixing":      "🎚️ Trộn âm thanh",
+                        "render":            "🎬 Xuất video cuối cùng",
+                        "completed":         "✅ Hoàn thành!",
+                    }
+                    
+                    def on_progress(stage: str, progress: float) -> None:
+                        label = stage_labels.get(stage, stage)
+                        detail_progress_bar.progress(min(progress / 100.0, 1.0))
+                        detail_status_text.markdown(f"**Chi tiết:** {label} — {progress:.0f}%")
+                    
+                    t_start = time.perf_counter()
+                    try:
+                        output_video_path = runner.run(progress_callback=on_progress)
+                        
+                        # Copy outputs to output_folder
+                        shutil.copy2(output_video_path, dest_video_path)
+                        
+                        srt_source = os.path.join(output_dir, "subtitles.srt")
+                        if os.path.exists(srt_source):
+                            dest_srt_path = os.path.join(output_folder, f"translated_{base_no_ext}.srt")
+                            shutil.copy2(srt_source, dest_srt_path)
+                            
+                        elapsed = time.perf_counter() - t_start
+                        log_messages.append(f"✅ **Thành công** dịch `{vid_name}` ({elapsed:.1f} giây)")
+                        success_count += 1
+                    except Exception as e:
+                        log_messages.append(f"❌ **Lỗi** dịch `{vid_name}`: {str(e)}")
+                        failed_videos.append((vid_name, str(e)))
+                    finally:
+                        log_area.markdown("\n".join(log_messages))
+                        shutil.rmtree(temp_dir, ignore_errors=True)
+                
+                batch_progress_bar.progress(1.0)
+                batch_status_text.markdown(f"🎉 Hoàn thành dịch hàng loạt! Thành công: **{success_count}/{total_videos}** video.")
+                
+                st.session_state["_batch_results"] = {
+                    "success_count": success_count,
+                    "total_count": total_videos,
+                    "failed_videos": failed_videos
+                }
+                
+                # Clear single-video state to hide single-video subtitle editor
+                st.session_state.pop("_result_video_path", None)
+
             finally:
                 # Do NOT remove temp_dir — subtitle editor still needs the files!
                 pass
@@ -566,7 +803,7 @@ with tab_run:
 # Subtitle Editor — shown after processing
 # ──────────────────────────────────────────────────────────────
 
-if "_result_video_path" in st.session_state:
+if "_result_video_path" in st.session_state and st.session_state.get("_result_mode") == "single":
     result_video = st.session_state["_result_video_path"]
     result_dir   = st.session_state["_result_output_dir"]
     result_segs  = st.session_state["_result_segments"]
@@ -698,3 +935,15 @@ if "_result_video_path" in st.session_state:
                 f"Cài đặt hiện tại: nền **{bg_label}**, cỡ chữ **{fs_label}px**, "
                 f"vị trí **{vp_label}%** từ dưới"
             )
+
+# ── Batch Results Summary ─────────────────────────────────────────
+if "_batch_results" in st.session_state and st.session_state.get("_result_mode") == "batch":
+    results = st.session_state["_batch_results"]
+    st.markdown("---")
+    st.markdown("## 📊 Kết quả dịch hàng loạt")
+    st.success(f"🎉 Đã hoàn thành dịch hàng loạt! Thành công: **{results['success_count']}/{results['total_count']}** video.")
+    if results["failed_videos"]:
+        st.error("⚠️ Một số video gặp lỗi:")
+        for vid, err in results["failed_videos"]:
+            st.markdown(f"- `{vid}`: *{err}*")
+
