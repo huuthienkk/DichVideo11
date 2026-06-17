@@ -1,0 +1,13 @@
+[server]
+# Không giới hạn dung lượng file upload (10 GB)
+maxUploadSize = 10240
+
+# Tắt file watcher subprocess — tránh lỗi UnicodeDecodeError trên Windows cp1252
+fileWatcherType = "none"
+
+[browser]
+gatherUsageStats = false
+
+[runner]
+# Cho phép import magic
+magicEnabled = true

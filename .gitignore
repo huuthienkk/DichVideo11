@@ -1,0 +1,21 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local models and cache
+models/
+cache/
+.pytest_cache/
+
+# Streamlit config (except secrets)
+.streamlit/secrets.toml
+
+# Media outputs
+*.mp4
+*.wav
+*.mp3
+cli_out/
+
+# Other temporary or build files
+validation_report.json
