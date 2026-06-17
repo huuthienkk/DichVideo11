@@ -10,97 +10,97 @@ set PYTHONIOENCODING=utf-8
 set STREAMLIT_SERVER_FILE_WATCHER_TYPE=none
 
 echo ===================================================
-echo   DichVideo Studio - Khởi Động & Tự Động Thiết Lập
+echo   DichVideo Studio - Khoi Dong va Tu Dong Thiet Lap
 echo ===================================================
 echo.
 
-:: 1. Kiểm tra Python
-echo [*] Đang kiểm tra Python...
+:: 1. Kiem tra Python
+echo [*] Dang kiem tra Python...
 python --version >nul 2>&1
 if %errorlevel% neq 0 (
-    echo [!] Không tìm thấy Python trong hệ thống.
-    echo [*] Đang cố gắng tự động cài đặt Python 3.11 qua winget...
+    echo [!] Khong tim thay Python trong he thong.
+    echo [*] Dang co gang tu dong cai dat Python 3.11 qua winget...
     winget install --id Python.Python.3.11 --exact --silent --accept-source-agreements --accept-package-agreements
     if %errorlevel% neq 0 (
-        echo [x] Không thể tự động cài đặt Python. Vui lòng cài đặt thủ công tại: https://www.python.org/
+        echo [x] Khong the tu dong cai dat Python. Vui long cai dat thu cong tai: https://www.python.org/
         pause
         exit /b 1
     )
-    echo [v] Đã cài đặt xong Python. Vui lòng tắt cửa sổ này và chạy lại file run.bat để tiếp tục!
+    echo [v] Da cai dat xong Python. Vui long tat cua so nay va chay lai file run.bat de tiep tuc!
     pause
     exit /b 0
 )
 
 python -c "import sys; sys.exit(0 if sys.version_info >= (3,10) else 1)"
 if %errorlevel% neq 0 (
-    echo [!] Phiên bản Python hiện tại quá cũ. Cần Python 3.10 trở lên.
+    echo [!] Phien ban Python hien tai qua cu. Can Python 3.10 tro len.
     pause
     exit /b 1
 )
-echo [v] Python đã sẵn sàng.
+echo [v] Python da san sang.
 
-:: 2. Kiểm tra FFmpeg
-echo [*] Đang kiểm tra FFmpeg...
+:: 2. Kiem tra FFmpeg
+echo [*] Dang kiem tra FFmpeg...
 ffmpeg -version >nul 2>&1
 if %errorlevel% neq 0 (
-    echo [!] Không tìm thấy FFmpeg trong hệ thống (PATH).
-    echo [*] Đang kiểm tra FFmpeg trong các thư mục winget cục bộ...
+    echo [!] Khong tim thay FFmpeg trong he thong (PATH).
+    echo [*] Dang kiem tra FFmpeg trong cac thu muc winget cuc bo...
     powershell -Command "if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) { exit 1 } else { exit 0 }" >nul 2>&1
     if %errorlevel% neq 0 (
-        echo [!] Không tìm thấy FFmpeg. Đang tự động cài đặt FFmpeg qua winget...
+        echo [!] Khong tim thay FFmpeg. Dang tu dong cai dat FFmpeg qua winget...
         winget install Gyan.FFmpeg --silent --accept-source-agreements --accept-package-agreements
         if %errorlevel% neq 0 (
-            echo [x] Không thể tự động cài đặt FFmpeg qua winget.
-            echo [x] Vui lòng tải FFmpeg và thêm vào PATH để chương trình hoạt động.
+            echo [x] Khong the tu dong cai dat FFmpeg qua winget.
+            echo [x] Vui long tai FFmpeg va them vao PATH de chuong trinh hoat dong.
             pause
             exit /b 1
         )
-        echo [v] Đã cài đặt xong FFmpeg. Vui lòng chạy lại file run.bat để áp dụng PATH mới.
+        echo [v] Da cai dat xong FFmpeg. Vui long chay lai file run.bat de ap dung PATH moi.
         pause
         exit /b 0
     )
 )
-echo [v] FFmpeg đã sẵn sàng.
+echo [v] FFmpeg da san sang.
 
-:: 3. Tạo và kích hoạt môi trường ảo Python (venv)
+:: 3. Tao va kich hoat moi truong ao Python (venv)
 if not exist venv (
-    echo [*] Đang tạo môi trường ảo Python (venv)...
+    echo [*] Dang tao moi truong ao Python (venv)...
     python -m venv venv
     if %errorlevel% neq 0 (
-        echo [x] Không thể tạo môi trường ảo Python.
+        echo [x] Khong the tao moi truong ao Python.
         pause
         exit /b 1
     )
 )
 
-echo [*] Đang kích hoạt môi trường ảo (venv)...
+echo [*] Dang kich hoat moi truong ao (venv)...
 call venv\Scripts\activate
 if %errorlevel% neq 0 (
-    echo [x] Không thể kích hoạt môi trường ảo.
+    echo [x] Khong the kich hoat moi truong ao.
     pause
     exit /b 1
 )
 
-:: 4. Kiểm tra và cài đặt thư viện phụ thuộc
-echo [*] Đang kiểm tra các thư viện phụ thuộc...
+:: 4. Kiem tra va cai dat thu vien phu thuoc
+echo [*] Dang kiem tra cac thu vien phu thuoc...
 python -c "import streamlit, edge_tts, faster_whisper, llama_cpp, piper, demucs, soundfile, torch, torchaudio, huggingface_hub" >nul 2>&1
 if %errorlevel% neq 0 (
-    echo [!] Phát hiện thiếu thư viện phụ thuộc. Đang tiến hành cài đặt từ requirements.txt...
+    echo [!] Phat hien thieu thu vien phu thuoc. Dang tien hanh cai dat tu requirements.txt...
     python -m pip install --upgrade pip
     pip install -r requirements.txt
     if %errorlevel% neq 0 (
-        echo [x] Cài đặt thư viện phụ thuộc thất bại. Vui lòng kiểm tra kết nối mạng hoặc cài đặt thủ công.
+        echo [x] Cai dat thu vien phu thuoc that bai. Vui long kiem tra ket noi mang hoac cai dat thu cong.
         pause
         exit /b 1
     )
-    echo [v] Cài đặt các thư viện thành công!
+    echo [v] Cai dat cac thu vien thanh cong!
 ) else (
-    echo [v] Các thư viện phụ thuộc đã đầy đủ.
+    echo [v] Cac thu vien phu thuoc da day du.
 )
 
 echo.
 echo ===================================================
-echo   Khởi chạy thành công! Đang chạy DichVideo Studio...
+echo   Khoi chay thanh cong! Dang chay DichVideo Studio...
 echo ===================================================
 echo.
 

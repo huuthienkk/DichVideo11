@@ -1,4 +1,4 @@
-# run.ps1 - Khởi Động & Tự Động Thiết Lập DichVideo Studio trên Windows
+# run.ps1 - Khoi Dong & Tu Dong Thiet Lap DichVideo Studio tren Windows
 # Usage: .\run.ps1
 
 $env:PYTHONUTF8 = "1"
@@ -6,86 +6,86 @@ $env:PYTHONIOENCODING = "utf-8"
 $env:STREAMLIT_SERVER_FILE_WATCHER_TYPE = "none"
 
 Write-Host "===================================================" -ForegroundColor Cyan
-Write-Host "   DichVideo Studio - Khởi Động & Tự Động Thiết Lập" -ForegroundColor Cyan
+Write-Host "   DichVideo Studio - Khoi Dong va Tu Dong Thiet Lap" -ForegroundColor Cyan
 Write-Host "===================================================" -ForegroundColor Cyan
 Write-Host ""
 
-# 1. Kiểm tra Python
-Write-Host "[*] Đang kiểm tra Python..."
+# 1. Kiem tra Python
+Write-Host "[*] Dang kiem tra Python..."
 if (!(Get-Command python -ErrorAction SilentlyContinue)) {
-    Write-Host "[!] Không tìm thấy Python trong hệ thống." -ForegroundColor Yellow
-    Write-Host "[*] Đang tự động cài đặt Python 3.11 qua winget..."
+    Write-Host "[!] Khong tim thay Python trong he thong." -ForegroundColor Yellow
+    Write-Host "[*] Dang tu dong cai dat Python 3.11 qua winget..."
     winget install --id Python.Python.3.11 --exact --silent --accept-source-agreements --accept-package-agreements
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "[x] Tự động cài đặt Python thất bại. Vui lòng cài đặt thủ công tại: https://www.python.org/" -ForegroundColor Red
-        Read-Host "Nhấn Enter để thoát..."
+        Write-Host "[x] Tu dong cai dat Python that bai. Vui long cai dat thu cong tai: https://www.python.org/" -ForegroundColor Red
+        Read-Host "Nhan Enter de thoat..."
         exit 1
     }
-    Write-Host "[v] Đã cài đặt xong Python. Vui lòng chạy lại file run.ps1!" -ForegroundColor Green
-    Read-Host "Nhấn Enter để thoát..."
+    Write-Host "[v] Da cai dat xong Python. Vui long chay lai file run.ps1!" -ForegroundColor Green
+    Read-Host "Nhan Enter de thoat..."
     exit 0
 }
 
-# Kiểm tra version
+# Kiem tra version
 $pyVer = python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
 if ([double]$pyVer -lt 3.10) {
-    Write-Host "[x] Phiên bản Python quá cũ ($pyVer). Cần Python 3.10 trở lên." -ForegroundColor Red
-    Read-Host "Nhấn Enter để thoát..."
+    Write-Host "[x] Phien ban Python qua cu ($pyVer). Can Python 3.10 tro len." -ForegroundColor Red
+    Read-Host "Nhan Enter de thoat..."
     exit 1
 }
-Write-Host "[v] Python đã sẵn sàng." -ForegroundColor Green
+Write-Host "[v] Python da san sang." -ForegroundColor Green
 
-# 2. Kiểm tra FFmpeg
-Write-Host "[*] Đang kiểm tra FFmpeg..."
+# 2. Kiem tra FFmpeg
+Write-Host "[*] Dang kiem tra FFmpeg..."
 if (!(Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
-    Write-Host "[!] Không tìm thấy FFmpeg." -ForegroundColor Yellow
-    Write-Host "[*] Đang tự động cài đặt FFmpeg qua winget..."
+    Write-Host "[!] Khong tim thay FFmpeg." -ForegroundColor Yellow
+    Write-Host "[*] Dang tu dong cai dat FFmpeg qua winget..."
     winget install Gyan.FFmpeg --silent --accept-source-agreements --accept-package-agreements
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "[x] Không thể tự động cài đặt FFmpeg. Vui lòng tải và cấu hình FFmpeg thủ công." -ForegroundColor Red
-        Read-Host "Nhấn Enter để thoát..."
+        Write-Host "[x] Khong the tu dong cai dat FFmpeg. Vui long tai va cau hinh FFmpeg thu cong." -ForegroundColor Red
+        Read-Host "Nhan Enter de thoat..."
         exit 1
     }
-    Write-Host "[v] Đã cài đặt xong FFmpeg. Vui lòng chạy lại file run.ps1 để áp dụng PATH mới." -ForegroundColor Green
-    Read-Host "Nhấn Enter để thoát..."
+    Write-Host "[v] Da cai dat xong FFmpeg. Vui long chay lai file run.ps1 de ap dung PATH moi." -ForegroundColor Green
+    Read-Host "Nhan Enter de thoat..."
     exit 0
 }
-Write-Host "[v] FFmpeg đã sẵn sàng." -ForegroundColor Green
+Write-Host "[v] FFmpeg da san sang." -ForegroundColor Green
 
-# 3. Tạo và kích hoạt venv
+# 3. Tao va kich hoat venv
 if (!(Test-Path venv)) {
-    Write-Host "[*] Đang tạo môi trường ảo Python (venv)..."
+    Write-Host "[*] Dang tao moi truong ao Python (venv)..."
     python -m venv venv
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "[x] Tạo venv thất bại." -ForegroundColor Red
-        Read-Host "Nhấn Enter để thoát..."
+        Write-Host "[x] Tao venv that bai." -ForegroundColor Red
+        Read-Host "Nhan Enter de thoat..."
         exit 1
     }
 }
 
-Write-Host "[*] Đang kích hoạt môi trường ảo (venv)..."
+Write-Host "[*] Dang kich hoat moi truong ao (venv)..."
 . .\venv\Scripts\Activate.ps1
 
-# 4. Kiểm tra các thư viện
-Write-Host "[*] Đang kiểm tra thư viện phụ thuộc..."
+# 4. Kiem tra cac thu vien
+Write-Host "[*] Dang kiem tra thu vien phu thuoc..."
 python -c "import streamlit, edge_tts, faster_whisper, llama_cpp, piper, demucs, soundfile, torch, torchaudio, huggingface_hub" 2>$null
 if ($LASTEXITCODE -ne 0) {
-    Write-Host "[!] Thiếu thư viện. Đang cài đặt từ requirements.txt..." -ForegroundColor Yellow
+    Write-Host "[!] Thieu thu vien. Dang cai dat tu requirements.txt..." -ForegroundColor Yellow
     python -m pip install --upgrade pip
     pip install -r requirements.txt
     if ($LASTEXITCODE -ne 0) {
-        Write-Host "[x] Cài đặt các thư viện thất bại." -ForegroundColor Red
-        Read-Host "Nhấn Enter để thoát..."
+        Write-Host "[x] Cai dat cac thu vien that bai." -ForegroundColor Red
+        Read-Host "Nhan Enter de thoat..."
         exit 1
     }
-    Write-Host "[v] Cài đặt các thư viện thành công!" -ForegroundColor Green
+    Write-Host "[v] Cai dat cac thu vien thanh cong!" -ForegroundColor Green
 } else {
-    Write-Host "[v] Các thư viện phụ thuộc đã đầy đủ." -ForegroundColor Green
+    Write-Host "[v] Cac thu vien phu thuoc da day du." -ForegroundColor Green
 }
 
 Write-Host ""
 Write-Host "===================================================" -ForegroundColor Green
-Write-Host "   Khởi chạy thành công! Đang chạy DichVideo Studio..." -ForegroundColor Green
+Write-Host "   Khoi chay thanh cong! Dang chay DichVideo Studio..." -ForegroundColor Green
 Write-Host "===================================================" -ForegroundColor Green
 Write-Host ""
 

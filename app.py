@@ -795,9 +795,7 @@ with tab_run:
                 # Clear single-video state to hide single-video subtitle editor
                 st.session_state.pop("_result_video_path", None)
 
-            finally:
-                # Do NOT remove temp_dir — subtitle editor still needs the files!
-                pass
+
 
 # ──────────────────────────────────────────────────────────────
 # Subtitle Editor — shown after processing
