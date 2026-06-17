@@ -1,0 +1,12 @@
+streamlit==1.57.0
+edge-tts==7.2.8
+faster-whisper==1.2.1
+llama-cpp-python==0.3.30
+piper-tts==1.4.2
+demucs==4.0.1
+soundfile==0.13.1
+torch==2.12.0
+torchaudio==2.11.0
+huggingface_hub==1.15.0
+vietnormalizer==0.2.3
+yt-dlp==2026.6.9
