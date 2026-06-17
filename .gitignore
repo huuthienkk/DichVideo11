@@ -5,7 +5,6 @@ __pycache__/
 
 # Local models and cache
 models/
-cache/
 .pytest_cache/
 
 # Streamlit config (except secrets)
