@@ -1,0 +1,5 @@
+# Force batch files to always use CRLF line endings
+*.bat text eol=crlf
+
+# Force PowerShell files to use LF line endings
+*.ps1 text eol=lf
