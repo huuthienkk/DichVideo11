@@ -157,8 +157,7 @@ def doctor(models_dir: str) -> None:
     for lib in libs:
         try:
             if lib == 'llama_cpp':
-                # Pre-load DLL dependencies
-                from plugins.implementations.llama_translator import LlamaCppTranslator
+                import plugins.implementations.llama_translator
             __import__(lib)
             click.echo(f"  [OK] {lib} is installed and importable.")
         except Exception as e:

@@ -1,6 +1,5 @@
 import re
 import subprocess
-from typing import List
 from common.logging import get_logger
 from audio.processor import run_ffmpeg, get_ffmpeg_path, get_ffprobe_path
 

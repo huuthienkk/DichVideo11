@@ -84,16 +84,7 @@ class ModelManager(BaseModelManager):
                 logger.warning("Failed to clear PyTorch CUDA VRAM cache", error=str(e))
         
         # 5. Free ctranslate2 VRAM if ctranslate2 is in memory
-        if "ctranslate2" in sys.modules:
-            try:
-                import ctranslate2
-                # Force ctranslate2 to free its cached allocator blocks
-                # Note: ctranslate2 doesn't have a direct clear_cache function, 
-                # but removing python references and gc.collect() works, and
-                # calling torch.cuda.empty_cache() frees the underlying cuda allocator.
-                pass
-            except Exception:
-                pass
+        pass
 
     def get_active_model_id(self) -> Optional[str]:
         return self._active_model_id

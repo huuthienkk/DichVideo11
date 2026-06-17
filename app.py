@@ -1,16 +1,14 @@
 import streamlit as st
 import os
 import glob
-import shutil
 import tempfile
 import time
-from dataclasses import asdict
 from common.models import JobConfig, TimelineMode, TranslationStyle
 from cache.manager import CacheManager
 from pipeline.model_manager import ModelManager
 from pipeline.runner import PipelineRunner
 from pipeline.subtitle_renderer import SubtitleStyle, save_ass, burn_subtitles
-from video.processor import get_video_duration
+
 
 # ──────────────────────────────────────────────────────────────
 # Page Config

@@ -1,12 +1,11 @@
 import json
 import os
 from dataclasses import asdict
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional
 from common.models import (
     JobConfig,
     SubtitleSegment,
     TimelineSegment,
-    DurationReport,
     TimelineMode,
     DurationRating
 )

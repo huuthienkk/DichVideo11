@@ -8,7 +8,7 @@ ASS Color format: &HAABBGGRR (alpha, blue, green, red — each 2 hex digits)
 
 import os
 from dataclasses import dataclass
-from typing import List, Literal
+from typing import Literal
 
 from audio.processor import run_ffmpeg
 from common.logging import get_logger
